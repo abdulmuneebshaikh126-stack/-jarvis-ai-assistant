@@ -1,0 +1,250 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. — AI Voice Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'assistant/css/style.css' %}">
+</head>
+<body>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-cyan" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-purple" aria-hidden="true"></div>
+
+    <div class="app-shell">
+        <header class="hud-header glass-card">
+            <div class="brand">
+                <div class="arc-emblem" aria-hidden="true">
+                    <span class="arc-ring"></span>
+                    <span class="arc-core"></span>
+                </div>
+                <div>
+                    <h1>J.A.R.V.I.S.</h1>
+                    <p class="brand-subtitle">Just A Rather Very Intelligent System</p>
+                </div>
+            </div>
+
+            <div class="hud-meta">
+                <div class="meta-pill" id="connection-pill" title="Assistant connectivity status">
+                    <span class="status-dot online" id="connection-dot"></span>
+                    <span id="connection-text">Online</span>
+                </div>
+
+                <div class="meta-pill mode-pill" title="Command processing mode">
+                    <span class="mode-badge">{% if ai_configured %}AI + Local Core{% else %}Local Smart Core{% endif %}</span>
+                </div>
+
+                <div class="meta-pill clock-pill" aria-live="off">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15 14"></polyline>
+                    </svg>
+                    <span id="live-datetime">Loading time...</span>
+                </div>
+            </div>
+        </header>
+
+        <div id="error-banner" class="error-banner glass-card hidden" role="alert">
+            <div class="error-banner-content">
+                <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span id="error-banner-text"></span>
+            </div>
+            <button type="button" id="error-dismiss-btn" class="icon-btn" aria-label="Dismiss error">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <main class="dashboard-grid">
+            <!-- Left Panel: Voice Core & Live Readout -->
+            <section class="voice-panel glass-card" aria-label="Voice Control Core">
+                <div class="panel-top">
+                    <span class="panel-label">VOICE INTERFACE</span>
+                    <span id="state-badge" class="state-badge state-ready">
+                        <span class="badge-dot"></span>
+                        <span id="state-label">Ready</span>
+                    </span>
+                </div>
+
+                <div class="orb-stage" id="orb-stage">
+                    <div class="pulse-ring ring-1" aria-hidden="true"></div>
+                    <div class="pulse-ring ring-2" aria-hidden="true"></div>
+                    <button
+                        type="button"
+                        id="mic-button"
+                        class="mic-button"
+                        aria-label="Start or stop voice listening"
+                        aria-pressed="false"
+                    >
+                        <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                            <line x1="8" y1="23" x2="16" y2="23"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="waveform" id="waveform" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+
+                <p class="status-text" id="status-text">
+                    Click the microphone to speak or type a command below.
+                </p>
+
+                <div class="voice-controls">
+                    <label class="control-group" for="language-select">
+                        <span class="control-caption">Language</span>
+                        <select id="language-select" class="select-control">
+                            <option value="en-US" selected>English (US)</option>
+                            <option value="ur-PK">Urdu (Pakistan)</option>
+                        </select>
+                    </label>
+
+                    <div class="control-buttons">
+                        <button type="button" id="mute-btn" class="ctrl-btn" aria-pressed="false" title="Mute or unmute JARVIS voice">
+                            <svg id="mute-icon-on" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                            </svg>
+                            <svg id="mute-icon-off" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <line x1="23" y1="9" x2="17" y2="15"></line>
+                                <line x1="17" y1="9" x2="23" y2="15"></line>
+                            </svg>
+                            <span id="mute-label">Unmuted</span>
+                        </button>
+
+                        <button type="button" id="stop-speech-btn" class="ctrl-btn ctrl-btn-danger" disabled title="Stop JARVIS from speaking">
+                            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                            </svg>
+                            <span>Stop Voice</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="live-cards">
+                    <div class="mini-card">
+                        <h3>You Said</h3>
+                        <p id="user-text" class="mini-card-text muted">Waiting for voice or text input...</p>
+                    </div>
+                    <div class="mini-card">
+                        <h3>JARVIS Response</h3>
+                        <p id="assistant-response" class="mini-card-text muted">JARVIS is standing by.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Conversation Log & Text Command Console -->
+            <section class="chat-panel glass-card" aria-label="Conversation History">
+                <div class="panel-top">
+                    <div>
+                        <span class="panel-label">CONVERSATION LOG</span>
+                        <span class="history-count" id="history-count">{{ chat_history|length }} saved</span>
+                    </div>
+                    <button type="button" id="clear-chat-btn" class="ctrl-btn ctrl-btn-subtle" title="Clear all chat history">
+                        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                            <path d="M10 11v6"></path>
+                            <path d="M14 11v6"></path>
+                        </svg>
+                        <span>Clear Chat</span>
+                    </button>
+                </div>
+
+                <div class="chat-messages" id="chat-messages" aria-live="polite">
+                    <div class="message-group assistant-welcome" id="welcome-message">
+                        <div class="msg-bubble msg-assistant">
+                            <div class="msg-header">
+                                <span class="msg-sender">JARVIS</span>
+                                <span class="msg-time">System Ready</span>
+                            </div>
+                            <p class="msg-body">
+                                Welcome back. I am JARVIS, your AI voice assistant. Click the microphone or type a command below — try asking for the time, today's date, opening YouTube or Google, telling a joke, or type <strong>help</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    {% for item in chat_history %}
+                    <div class="message-group" data-history-id="{{ item.id }}">
+                        <div class="msg-bubble msg-user">
+                            <div class="msg-header">
+                                <span class="msg-sender">You</span>
+                                <span class="msg-time" data-iso="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"h:i A" }}</span>
+                            </div>
+                            <p class="msg-body">{{ item.user_message }}</p>
+                        </div>
+                        <div class="msg-bubble msg-assistant">
+                            <div class="msg-header">
+                                <span class="msg-sender">JARVIS</span>
+                                <span class="msg-time" data-iso="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"h:i A" }}</span>
+                            </div>
+                            <p class="msg-body">{{ item.assistant_response }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="quick-commands" aria-label="Quick Commands">
+                    <button type="button" class="chip-btn" data-command="What time is it?">Time</button>
+                    <button type="button" class="chip-btn" data-command="What is today's date?">Date</button>
+                    <button type="button" class="chip-btn" data-command="Open Google">Open Google</button>
+                    <button type="button" class="chip-btn" data-command="Open YouTube">Open YouTube</button>
+                    <button type="button" class="chip-btn" data-command="Tell me a joke">Joke</button>
+                    <button type="button" class="chip-btn" data-command="Help">Help</button>
+                </div>
+
+                <form id="text-command-form" class="command-form" autocomplete="off">
+                    {% csrf_token %}
+                    <input
+                        type="text"
+                        id="command-input"
+                        class="command-input"
+                        placeholder="Type a command for JARVIS and press Enter..."
+                        maxlength="1000"
+                        aria-label="Type a command for JARVIS"
+                    >
+                    <button type="submit" id="send-btn" class="send-btn" aria-label="Send command">
+                        <span>Send</span>
+                        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </form>
+            </section>
+        </main>
+
+        <footer class="hud-footer">
+            <span>J.A.R.V.I.S. AI Voice Assistant</span>
+            <span class="sep">|</span>
+            <span>Powered by Django &amp; Web Speech API</span>
+        </footer>
+    </div>
+
+    <script>
+        window.JARVIS_CONFIG = {
+            processUrl: "{% url 'process_message' %}",
+            clearUrl: "{% url 'clear_history' %}",
+            healthUrl: "{% url 'health_check' %}"
+        };
+    </script>
+    <script src="{% static 'assistant/js/jarvis.js' %}"></script>
+</body>
+</html>
